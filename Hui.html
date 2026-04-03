@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Quản Lý Hụi Pro</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --secondary-color: #64748b;
+            --success-color: #22c55e;
+            --danger-color: #ef4444;
+            --warning-color: #f59e0b;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --nav-height: 65px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: var(--bg-color); color: var(--text-main); line-height: 1.5; padding-bottom: 80px; }
+
+        /* Utilities */
+        .container { padding: 16px; max-width: 600px; margin: 0 auto; }
+        .card { background: var(--card-bg); border-radius: 16px; padding: 16px; margin-bottom: 16px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); }
+        .flex-between { display: flex; justify-content: space-between; align-items: center; }
+        .text-bold { font-weight: 700; }
+        .text-success { color: var(--success-color); }
+        .text-danger { color: var(--danger-color); }
+        .text-primary { color: var(--primary-color); }
+        .btn { padding: 10px 16px; border-radius: 10px; border: none; font-weight: 600; cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; gap: 8px; justify-content: center; }
+        .btn-primary { background: var(--primary-color); color: white; }
+        .btn-outline { border: 1px solid var(--primary-color); color: var(--primary-color); background: transparent; }
+        .badge { padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: bold; text-transform: uppercase; }
+        .badge-success { background: #dcfce7; color: #166534; }
+        .badge-warning { background: #fef3c7; color: #92400e; }
+
+        /* Header */
+        header { background: white; padding: 16px; position: sticky; top: 0; z-index: 100; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        header h1 { font-size: 1.25rem; color: var(--primary-color); }
+
+        /* Dashboard Grid */
+        .dashboard-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+        .stat-card { padding: 15px; border-radius: 12px; background: white; border-left: 4px solid var(--primary-color); }
+        .stat-card small { font-size: 12px; color: var(--text-muted); display: block; margin-bottom: 4px; }
+        .stat-card span { font-size: 16px; font-weight: bold; }
+
+        /* Search Bar */
+        .search-box { position: relative; margin-bottom: 16px; }
+        .search-box input { width: 100%; padding: 12px 40px; border-radius: 12px; border: 1px solid #e2e8f0; font-size: 14px; }
+        .search-box i { position: absolute; left: 14px; top: 14px; color: var(--text-muted); }
+
+        /* Bottom Tab Menu */
+        .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; height: var(--nav-height); background: white; display: flex; justify-content: space-around; align-items: center; box-shadow: 0 -2px 10px rgba(0,0,0,0.05); z-index: 1000; padding-bottom: env(safe-area-inset-bottom); }
+        .nav-item { display: flex; flex-direction: column; align-items: center; color: var(--secondary-color); text-decoration: none; font-size: 11px; font-weight: 500; transition: 0.3s; width: 20%; }
+        .nav-item i { font-size: 20px; margin-bottom: 4px; }
+        .nav-item.active { color: var(--primary-color); }
+
+        /* Tab Content */
+        .tab-content { display: none; animation: fadeIn 0.3s ease; }
+        .tab-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Modal */
+        .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; align-items: flex-end; z-index: 2000; }
+        .modal-content { background: white; width: 100%; border-radius: 20px 20px 0 0; padding: 24px; max-height: 90vh; overflow-y: auto; animation: slideUp 0.3s ease; }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 12px; border: 1px solid #e2e8f0; border-radius: 10px; outline: none; }
+
+        /* List Styling */
+        .list-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #f1f5f9; }
+        .list-item:last-child { border-bottom: none; }
+        .list-info h4 { font-size: 15px; margin-bottom: 2px; }
+        .list-info p { font-size: 13px; color: var(--text-muted); }
+
+        /* Loading Spinner */
+        #loader { position: fixed; inset: 0; background: rgba(255,255,255,0.8); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 3000; }
+        .spinner { width: 40px; height: 40px; border: 4px solid #f3f3f3; border-top: 4px solid var(--primary-color); border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 10px; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Toast */
+        #toast { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); background: #333; color: white; padding: 10px 20px; border-radius: 30px; font-size: 14px; z-index: 4000; display: none; transition: 0.3s; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="flex-between">
+            <h1 id="page-title">Dashboard</h1>
+            <button class="btn btn-outline" id="btn-sync" onclick="syncData()"><i class="fas fa-sync-alt"></i></button>
+        </div>
+    </header>
+
+    <div id="loader">
+        <div class="spinner"></div>
+        <p>Đang tải dữ liệu...</p>
+    </div>
+
+    <div id="toast"></div>
+
+    <main class="container">
+        <!-- Dashboard -->
+        <section id="tab-home" class="tab-content active">
+            <div class="dashboard-grid" id="dashboard-stats">
+                <div class="stat-card">
+                    <small>Tổng dây hụi</small>
+                    <span id="stat-total-day">0</span>
+                </div>
+                <div class="stat-card" style="border-color: var(--success-color)">
+                    <small>Thành viên</small>
+                    <span id="stat-total-tv">0</span>
+                </div>
+                <div class="stat-card" style="border-color: var(--danger-color)">
+                    <small>Tổng nợ</small>
+                    <span id="stat-total-no">0đ</span>
+                </div>
+                <div class="stat-card" style="border-color: var(--warning-color)">
+                    <small>Tổng thu</small>
+                    <span id="stat-total-thu">0đ</span>
+                </div>
+                <div class="stat-card" style="border-color: #a855f7">
+                    <small>Tổng chi</small>
+                    <span id="stat-total-chi">0đ</span>
+                </div>
+                <div class="stat-card" style="border-color: var(--primary-color)">
+                    <small>Lời chủ hụi</small>
+                    <span id="stat-total-loi">0đ</span>
+                </div>
+            </div>
+            <h3 style="margin-bottom: 12px;">Hoạt động gần đây</h3>
+            <div id="recent-activity" class="card">
+                <p style="text-align: center; color: #94a3b8; font-size: 14px;">Chưa có hoạt động mới</p>
+            </div>
+        </section>
+
+        <!-- Thành Viên -->
+        <section id="tab-members" class="tab-content">
+            <div class="search-box">
+                <i class="fas fa-search"></i>
+                <input type="text" placeholder="Tìm tên hoặc số điện thoại..." onkeyup="filterList('member-list', this.value)">
+            </div>
+            <button class="btn btn-primary" style="width: 100%; margin-bottom: 16px;" onclick="openModal('modal-member')">
+                <i class="fas fa-plus"></i> Thêm thành viên mới
+            </button>
+            <div id="member-list"></div>
+        </section>
+
+        <!-- Dây Hụi -->
+        <section id="tab-strings" class="tab-content">
+            <button class="btn btn-primary" style="width: 100%; margin-bottom: 16px;" onclick="openModal('modal-string')">
+                <i class="fas fa-plus"></i> Tạo dây hụi mới
+            </button>
+            <div id="string-list"></div>
+        </section>
+
+        <!-- Thu Tiền -->
+        <section id="tab-payments" class="tab-content">
+            <div class="search-box">
+                <i class="fas fa-search"></i>
+                <input type="text" placeholder="Tìm người đóng..." onkeyup="filterList('payment-list', this.value)">
+            </div>
+            <div id="payment-list"></div>
+        </section>
+
+        <!-- Chi tiết Dây Hụi (Sub-page) -->
+        <section id="tab-string-detail" class="tab-content">
+            <button class="btn btn-outline" style="margin-bottom:15px" onclick="switchTab('strings')">
+                <i class="fas fa-arrow-left"></i> Quay lại
+            </button>
+            <div id="string-detail-content"></div>
+        </section>
+    </main>
+
+    <!-- Navigation -->
+    <nav class="bottom-nav">
+        <a href="#" class="nav-item active" onclick="switchTab('home')">
+            <i class="fas fa-home"></i>
+            <span>Tổng quan</span>
+        </a>
+        <a href="#" class="nav-item" onclick="switchTab('members')">
+            <i class="fas fa-users"></i>
+            <span>Thành viên</span>
+        </a>
+        <a href="#" class="nav-item" onclick="switchTab('strings')">
+            <i class="fas fa-layer-group"></i>
+            <span>Dây hụi</span>
+        </a>
+        <a href="#" class="nav-item" onclick="switchTab('payments')">
+            <i class="fas fa-money-bill-wave"></i>
+            <span>Thu tiền</span>
+        </a>
+    </nav>
+
+    <!-- Modals -->
+    <!-- Modal Thêm Thành Viên -->
+    <div id="modal-member" class="modal">
+        <div class="modal-content">
+            <h3>Thêm Thành Viên</h3>
+            <form id="form-member" onsubmit="handleFormSubmit(event, 'themThanhVien')">
+                <div class="form-group">
+                    <label>Họ và tên</label>
+                    <input type="text" name="ten" required>
+                </div>
+                <div class="form-group">
+                    <label>Số điện thoại</label>
+                    <input type="tel" name="sdt" required>
+                </div>
+                <div class="form-group">
+                    <label>Địa chỉ</label>
+                    <input type="text" name="diachi">
+                </div>
+                <div class="form-group">
+                    <label>Ghi chú</label>
+                    <textarea name="ghichu"></textarea>
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <button type="button" class="btn btn-outline" style="flex: 1" onclick="closeModal()">Hủy</button>
+                    <button type="submit" class="btn btn-primary" style="flex: 2">Lưu lại</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Tạo Dây Hụi -->
+    <div id="modal-string" class="modal">
+        <div class="modal-content">
+            <h3>Tạo Dây Hụi Mới</h3>
+            <form id="form-string" onsubmit="handleFormSubmit(event, 'taoDayHui')">
+                <div class="form-group">
+                    <label>Tên dây hụi</label>
+                    <input type="text" name="tenDay" placeholder="VD: Hụi 500k ngày" required>
+                </div>
+                <div class="form-group">
+                    <label>Mệnh giá (đ)</label>
+                    <input type="number" name="menhGia" required>
+                </div>
+                <div class="form-group">
+                    <label>Số phần</label>
+                    <input type="number" name="soPhan" required>
+                </div>
+                <div class="form-group">
+                    <label>Loại kỳ</label>
+                    <select name="loaiKy">
+                        <option value="Ngày">Ngày</option>
+                        <option value="Tuần">Tuần</option>
+                        <option value="Tháng">Tháng</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Ngày khui</label>
+                    <input type="date" name="ngayKhui" required>
+                </div>
+                <div class="form-group">
+                    <label>Chủ ăn (VND/Phần)</label>
+                    <input type="number" name="chuAn" value="0">
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <button type="button" class="btn btn-outline" style="flex: 1" onclick="closeModal()">Hủy</button>
+                    <button type="submit" class="btn btn-primary" style="flex: 2">Tạo dây</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Tham Gia Hụi -->
+    <div id="modal-join" class="modal">
+        <div class="modal-content">
+            <h3>Thêm thành viên vào dây</h3>
+            <form id="form-join" onsubmit="handleFormSubmit(event, 'themThamGiaHui')">
+                <input type="hidden" name="idDay" id="join-idDay">
+                <div class="form-group">
+                    <label>Chọn thành viên</label>
+                    <select name="idThanhVien" id="select-member" required></select>
+                </div>
+                <div class="form-group">
+                    <label>Số phần tham gia</label>
+                    <input type="number" name="soPhan" value="1" min="1" required>
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <button type="button" class="btn btn-outline" style="flex: 1" onclick="closeModal()">Hủy</button>
+                    <button type="submit" class="btn btn-primary" style="flex: 2">Thêm vào</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Hốt Hụi -->
+    <div id="modal-hot" class="modal">
+        <div class="modal-content">
+            <h3>Cập Nhật Người Hốt</h3>
+            <form id="form-hot" onsubmit="handleFormSubmit(event, 'capNhatNguoiHot')">
+                <input type="hidden" name="idKy" id="hot-idKy">
+                <input type="hidden" name="idDay" id="hot-idDay">
+                <div class="form-group">
+                    <label>Người hốt</label>
+                    <select name="idThanhVien" id="select-member-hot" required></select>
+                </div>
+                <div class="form-group">
+                    <label>Tiền bỏ (thăm)</label>
+                    <input type="number" name="tienBo" placeholder="0" required>
+                </div>
+                <div class="form-group">
+                    <label>Ghi chú</label>
+                    <input type="text" name="ghichu">
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <button type="button" class="btn btn-outline" style="flex: 1" onclick="closeModal()">Hủy</button>
+                    <button type="submit" class="btn btn-primary" style="flex: 2">Xác nhận hốt</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // CẤU HÌNH API URL
+        const API_URL = "https://script.google.com/macros/s/AKfycbw24Y0lpU24VMZmoTYk5KSjQbi1aqCWqNe-hhuPEHca9HeTc3i9DJ0ffYt8xbdNglNsQA/exec";
+
+        // State quản lý dữ liệu local
+        let state = {
+            members: [],
+            strings: [],
+            payments: [],
+            dashboard: {}
+        };
+
+        // Khởi tạo app
+        window.onload = () => {
+            syncData();
+        };
+
+        // --- CORE FUNCTIONS ---
+
+        async function apiCall(params = {}, method = 'GET', body = null) {
+            showLoader(true);
+            const url = new URL(API_URL);
+            Object.keys(params).forEach(key => url.searchParams.append(key, params[key]));
+
+            try {
+                const options = {
+                    method: method,
+                    mode: 'cors',
+                };
+                if (method === 'POST' && body) {
+                    // Để đơn giản và tránh lỗi CORS với GAS, ta gửi data qua searchParams hoặc body text
+                    options.body = JSON.stringify(body);
+                }
+
+                const response = await fetch(url, options);
+                const data = await response.json();
+                return data;
+            } catch (error) {
+                console.error("API Error:", error);
+                showToast("Lỗi kết nối máy chủ!");
+                return null;
+            } finally {
+                showLoader(false);
+            }
+        }
+
+        async function syncData() {
+            const dash = await apiCall({ action: 'getDashboard' });
+            if (dash) {
+                state.dashboard = dash;
+                renderDashboard();
+            }
+
+            const members = await apiCall({ action: 'getThanhVien' });
+            if (members) {
+                state.members = members;
+                renderMembers();
+            }
+
+            const strings = await apiCall({ action: 'getDayHui' });
+            if (strings) {
+                state.strings = strings;
+                renderStrings();
+            }
+
+            const payments = await apiCall({ action: 'getDongTien' });
+            if (payments) {
+                state.payments = payments;
+                renderPayments();
+            }
+        }
+
+        // --- RENDERING ---
+
+        function formatVND(amount) {
+            return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(amount || 0);
+        }
+
+        function renderDashboard() {
+            const d = state.dashboard;
+            document.getElementById('stat-total-day').innerText = d.tongDay || 0;
+            document.getElementById('stat-total-tv').innerText = d.tongTV || 0;
+            document.getElementById('stat-total-no').innerText = formatVND(d.tongNo);
+            document.getElementById('stat-total-thu').innerText = formatVND(d.tongThu);
+            document.getElementById('stat-total-chi').innerText = formatVND(d.tongChi);
+            document.getElementById('stat-total-loi').innerText = formatVND(d.tongLoiChu);
+        }
+
+        function renderMembers() {
+            const list = document.getElementById('member-list');
+            list.innerHTML = state.members.map(m => `
+                <div class="card list-item" data-search="${m.ten} ${m.sdt}">
+                    <div class="list-info">
+                        <h4>${m.ten}</h4>
+                        <p><i class="fas fa-phone"></i> ${m.sdt}</p>
+                    </div>
+                    <div style="text-align: right">
+                        <small style="color: var(--text-muted)">Nợ: </small>
+                        <span class="text-danger text-bold">${formatVND(m.tongNo)}</span>
+                    </div>
+                </div>
+            `).join('');
+
+            // Cập nhật select box trong các modal
+            const selectOptions = '<option value="">-- Chọn thành viên --</option>' + 
+                state.members.map(m => `<option value="${m.id}">${m.ten}</option>`).join('');
+            document.getElementById('select-member').innerHTML = selectOptions;
+            document.getElementById('select-member-hot').innerHTML = selectOptions;
+        }
+
+        function renderStrings() {
+            const list = document.getElementById('string-list');
+            list.innerHTML = state.strings.map(s => `
+                <div class="card">
+                    <div class="flex-between" style="margin-bottom: 10px;">
+                        <h4 class="text-primary">${s.tenDay}</h4>
+                        <span class="badge ${s.status === 'Đang chạy' ? 'badge-success' : 'badge-warning'}">${s.status}</span>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; font-size: 13px; gap: 8px; margin-bottom: 15px;">
+                        <span>Mệnh giá: <b>${formatVND(s.menhGia)}</b></span>
+                        <span>Số phần: <b>${s.soPhan}</b></span>
+                        <span>Kỳ: <b>${s.loaiKy}</b></span>
+                        <span>Đã khui: <b>${s.kyHienTai}/${s.soPhan}</b></span>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <button class="btn btn-outline" style="flex:1; font-size: 12px;" onclick="viewStringDetail('${s.id}')">Chi tiết</button>
+                        <button class="btn btn-primary" style="flex:1; font-size: 12px;" onclick="openJoinModal('${s.id}')">Thêm TV</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function viewStringDetail(idDay) {
+            switchTab('string-detail');
+            document.getElementById('page-title').innerText = "Chi tiết dây hụi";
+            const detail = await apiCall({ action: 'getChiTietDay', idDay: idDay });
+            
+            if (!detail) return;
+
+            const content = document.getElementById('string-detail-content');
+            let html = `
+                <div class="card" style="background: var(--primary-color); color: white;">
+                    <h3>${detail.info.tenDay}</h3>
+                    <p>Mệnh giá: ${formatVND(detail.info.menhGia)} - ${detail.info.loaiKy}</p>
+                </div>
+                
+                <div class="flex-between" style="margin-bottom: 10px;">
+                    <h4 style="padding-left: 5px;">Các kỳ hụi</h4>
+                    <button class="btn btn-success" style="background:#22c55e; color:white; padding: 5px 12px; font-size:12px" 
+                        onclick="actionMoKy('${idDay}')">Mở kỳ mới</button>
+                </div>
+            `;
+
+            if (detail.kyHui && detail.kyHui.length > 0) {
+                detail.kyHui.forEach(k => {
+                    html += `
+                        <div class="card" style="margin-bottom: 10px; border-left: 4px solid #f59e0b;">
+                            <div class="flex-between">
+                                <b>Kỳ ${k.soKy} (${k.ngayKhui})</b>
+                                <span class="text-bold text-success">${k.nguoiHot || 'Chưa hốt'}</span>
+                            </div>
+                            <div class="flex-between" style="margin-top: 8px;">
+                                <small>Hốt: ${formatVND(k.tienThucNhan)}</small>
+                                ${!k.idThanhVienHot ? `<button class="btn btn-primary" style="padding: 4px 10px; font-size:11px" onclick="openHotModal('${idDay}', '${k.id}')">Cập nhật hốt</button>` : ''}
+                            </div>
+                        </div>
+                    `;
+                });
+            } else {
+                html += `<p style="text-align:center; padding: 20px; color: #94a3b8">Chưa có kỳ hụi nào được mở</p>`;
+            }
+
+            content.innerHTML = html;
+        }
+
+        function renderPayments() {
+            const list = document.getElementById('payment-list');
+            if (state.payments.length === 0) {
+                list.innerHTML = `<p style="text-align:center; padding: 20px; color: #94a3b8">Không có dữ liệu đóng tiền</p>`;
+                return;
+            }
+            list.innerHTML = state.payments.map(p => `
+                <div class="card list-item" data-search="${p.tenThanhVien} ${p.tenDay}">
+                    <div class="list-info">
+                        <h4>${p.tenThanhVien}</h4>
+                        <p>${p.tenDay} - Kỳ ${p.soKy}</p>
+                        <p class="text-bold">${formatVND(p.soTien)}</p>
+                    </div>
+                    <div>
+                        ${p.daDong ? 
+                            `<span class="badge badge-success"><i class="fas fa-check"></i> Đã đóng</span>` : 
+                            `<button class="btn btn-primary" style="padding: 6px 12px; font-size: 12px;" onclick="actionThuTien('${p.id}')">Thu tiền</button>`
+                        }
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // --- ACTIONS ---
+
+        async function handleFormSubmit(e, action) {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const data = {};
+            formData.forEach((value, key) => data[key] = value);
+            
+            // Gửi dữ liệu. Với GAS, ta dùng POST nhưng truyền action vào query
+            const res = await apiCall({ action: action }, 'POST', data);
+            
+            if (res && res.success) {
+                showToast("Thành công!");
+                closeModal();
+                e.target.reset();
+                syncData();
+            } else {
+                showToast("Có lỗi xảy ra: " + (res ? res.message : "Server error"));
+            }
+        }
+
+        async function actionMoKy(idDay) {
+            if (!confirm("Xác nhận mở kỳ hụi tiếp theo cho dây này?")) return;
+            const res = await apiCall({ action: 'moKyMoi' }, 'POST', { idDay: idDay });
+            if (res && res.success) {
+                showToast("Đã mở kỳ mới!");
+                viewStringDetail(idDay);
+                syncData();
+            }
+        }
+
+        async function actionThuTien(idDongTien) {
+            const res = await apiCall({ action: 'thuTien' }, 'POST', { id: idDongTien, ngayDong: new Date().toISOString().split('T')[0] });
+            if (res && res.success) {
+                showToast("Đã thu tiền!");
+                syncData();
+            }
+        }
+
+        // --- UI HELPERS ---
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            
+            const targetTab = document.getElementById('tab-' + tabId);
+            if (targetTab) targetTab.classList.add('active');
+
+            // Set active icon
+            const navItems = document.querySelectorAll('.nav-item');
+            if (tabId === 'home') { navItems[0].classList.add('active'); document.getElementById('page-title').innerText = "Dashboard"; }
+            if (tabId === 'members') { navItems[1].classList.add('active'); document.getElementById('page-title').innerText = "Thành viên"; }
+            if (tabId === 'strings') { navItems[2].classList.add('active'); document.getElementById('page-title').innerText = "Dây hụi"; }
+            if (tabId === 'payments') { navItems[3].classList.add('active'); document.getElementById('page-title').innerText = "Thu tiền"; }
+        }
+
+        function openModal(id) {
+            document.getElementById(id).style.display = 'flex';
+        }
+
+        function closeModal() {
+            document.querySelectorAll('.modal').forEach(m => m.style.display = 'none');
+        }
+
+        function openJoinModal(idDay) {
+            document.getElementById('join-idDay').value = idDay;
+            openModal('modal-join');
+        }
+
+        function openHotModal(idDay, idKy) {
+            document.getElementById('hot-idDay').value = idDay;
+            document.getElementById('hot-idKy').value = idKy;
+            openModal('modal-hot');
+        }
+
+        function showLoader(show) {
+            document.getElementById('loader').style.display = show ? 'flex' : 'none';
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.style.display = 'block';
+            setTimeout(() => { t.style.display = 'none'; }, 3000);
+        }
+
+        function filterList(containerId, text) {
+            const filter = text.toLowerCase();
+            const items = document.getElementById(containerId).getElementsByClassName('card');
+            for (let item of items) {
+                const content = item.getAttribute('data-search') || "";
+                item.style.display = content.toLowerCase().includes(filter) ? "" : "none";
+            }
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            if (event.target.className === 'modal') closeModal();
+        }
+    </script>
+</body>
+</html>
